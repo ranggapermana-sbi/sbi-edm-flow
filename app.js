@@ -332,9 +332,9 @@ function htmlChecks(doc,win,html,brandHex,probe,ctx){ctx=ctx||{};
     const ctas=[...doc.querySelectorAll("mj-button")].filter(top).concat(anchors.filter(a=>top(a)&&!a.querySelector("img")&&!inFooter(a)&&buttons.some(b=>b.a===a)));
     const links=[...(hero?[hero]:[]),...ctas].map(n=>({n,href:hrefOf(n).trim()})).filter(x=>x.href);
     const hostOf=u=>{try{return new URL(u).hostname.toLowerCase();}catch(e){return"";}};
-    const off=links.filter(x=>!/(^|\.)swiss-belhotel\.com$/.test(hostOf(x.href)));
-    out.push({label:"Main offer links to swiss-belhotel.com",status:!links.length?"warn":off.length?"fail":"pass",
-      detail:!links.length?"No link found on the main offer image or button above \"Explore More Offers\".":off.length?`Must link to the hotel's offer on swiss-belhotel.com, found: ${[...new Set(off.map(x=>hostOf(x.href)||x.href.slice(0,40)))].slice(0,3).join(", ")}`:`${links.length} main offer link(s) go to swiss-belhotel.com.`});
+    const off=links.filter(x=>!/(^|\.)(swiss-belhotel|zesthotel)\.com$/.test(hostOf(x.href)));
+    out.push({label:"Main offer links to swiss-belhotel.com / zesthotel.com",status:!links.length?"warn":off.length?"fail":"pass",
+      detail:!links.length?"No link found on the main offer image or button above \"Explore More Offers\".":off.length?`Must link to the hotel's offer on swiss-belhotel.com or zesthotel.com, found: ${[...new Set(off.map(x=>hostOf(x.href)||x.href.slice(0,40)))].slice(0,3).join(", ")}`:`${links.length} main offer link(s) go to the hotel website.`});
     // main offer image alt = promotion name
     const norm=t=>(t||"").toLowerCase().replace(/[^a-z0-9%]+/g," ").trim();
     const camp=norm(ctx.campaign);const alt=hero?(hero.getAttribute("alt")||"").trim():"";
