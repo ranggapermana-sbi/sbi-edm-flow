@@ -379,7 +379,7 @@ function deliveryChecks(f,others){
   const fr=(f.fromName||"").trim();
   out.push({label:"From name is the complete hotel name",status:!fr?"todo":fr.toLowerCase()===h.name.toLowerCase()?"pass":fr.toLowerCase().includes(h.name.toLowerCase().split(",")[0])?"warn":"fail",detail:!fr?"Required.":fr.toLowerCase()===h.name.toLowerCase()?"":`Expected "${h.name}"`});
   const rt=(f.replyTo||"").trim();const okMail=/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(rt);
-  out.push({label:"Reply-to is a hotel email",status:!rt?"todo":!okMail?"fail":/@swiss-belhotel\.com$/i.test(rt)?"pass":"warn",detail:!rt?"Use reservations or another relevant department.":!okMail?"Not a valid email address.":/@swiss-belhotel\.com$/i.test(rt)?"":"Not a swiss-belhotel.com address; check it is the hotel's official email."});
+  out.push({label:"Reply-to is a hotel email",status:!rt?"todo":!okMail?"fail":/@(swiss-belhotel|zesthotel)\.com$/i.test(rt)?"pass":"warn",detail:!rt?"Use reservations or another relevant department.":!okMail?"Not a valid email address.":/@swiss-belhotel\.com$/i.test(rt)?"":"Not a swiss-belhotel.com address; check it is the hotel's official email."});
   const pv=(f.previewUrl||"").trim();
   out.push({label:"Whizzmailer preview URL",status:!pv?"todo":/^https:\/\/v2-swiss-belhotel\.whizzmailer\./i.test(pv)?"pass":"fail",detail:!pv?"Toggle Preview URL on and paste the link.":/^https:\/\/v2-swiss-belhotel\.whizzmailer\./i.test(pv)?"":"The link should start with https://v2-swiss-belhotel.whizzmailer."});
   out.push({label:"Main offer is a room package",status:f.offerType==="room"?"pass":"warn",detail:f.offerType==="room"?"":`Main offer is ${OFFER_LABEL[f.offerType]}. The guideline highly recommends a room package; explain in your note if you keep it.`});
@@ -942,7 +942,7 @@ ax.hq.addEventListener("change",addHotelChip);
 ax.hq.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addHotelChip();}});
 F("a-form").addEventListener("submit",async e=>{e.preventDefault();
   const email=ax.email.value.trim().toLowerCase();if(ax.hq.value.trim())addHotelChip();
-  if(!/^[^@\s]+@swiss-belhotel\.com$/i.test(email)){ax.msg.textContent="Enter a @swiss-belhotel.com email address.";return;}
+  if(!/^[^@\s]+@(swiss-belhotel|zesthotel)\.com$/i.test(email)){ax.msg.textContent="Enter a @swiss-belhotel.com or @zesthotel.com email address.";return;}
   if(!newHotels.length){ax.msg.textContent="Add at least one hotel.";return;}
   ax.add.disabled=true;const rows=newHotels.map(c=>({email,hotel_code:c,added_by:myEmail}));
   const{error}=await db.from("hotel_members").upsert(rows,{onConflict:"email,hotel_code",ignoreDuplicates:true});ax.add.disabled=false;
@@ -978,7 +978,7 @@ async function renderAccess(reload){if(!isApprover)return;
 /* Reviewers: everyone with reviewer rights can see the list; only super admins change it. */
 F("r-form").addEventListener("submit",async e=>{e.preventDefault();if(!isAdmin)return;
   const email=F("r-email").value.trim().toLowerCase();const role=F("r-role").value;const msg=F("r-msg");
-  if(!/^[^@\s]+@swiss-belhotel\.com$/i.test(email)){msg.textContent="Enter a @swiss-belhotel.com email address.";return;}
+  if(!/^[^@\s]+@(swiss-belhotel|zesthotel)\.com$/i.test(email)){msg.textContent="Enter a @swiss-belhotel.com or @zesthotel.com email address.";return;}
   if(reviewerRows.some(r=>r.email.toLowerCase()===email)){msg.textContent="This email is already a reviewer. Change its role in the list below.";return;}
   F("r-add").disabled=true;const{error}=await db.from("reviewers").insert({email,role,added_by:myEmail});F("r-add").disabled=false;
   if(error){msg.textContent="Could not save: "+error.message;return;}
@@ -1096,22 +1096,22 @@ function setSignedIn(on){
 function renderWho(){const w=$("#who");w.replaceChildren();
   if(!session){w.textContent=db?"Signed out":"";return;}
   w.append(el("span",null,`${myEmail} · ${isAdmin?"Super admin":isApprover?"Reviewer":"Hotel team"}`)," ",...(isAdmin?[el("button",{type:"button",class:"btn small",title:"Fallback password for when Google sign-in is not working",onclick:()=>openPasswordDialog()},"Set password")," "]:[]),el("button",{type:"button",class:"btn small",onclick:async()=>{await db.auth.signOut();}},"Sign out"));}
-/* Sign in with Google, limited to @swiss-belhotel.com. The database refuses other domains (new accounts
+/* Sign in with Google, limited to @swiss-belhotel.com and @zesthotel.com. The database refuses other domains (new accounts
    are blocked, and every rule checks session_ok()). Super admins can still use a password as a fallback. */
-const COMPANY=/@swiss-belhotel\.com$/i;
+const COMPANY=/@(swiss-belhotel|zesthotel)\.com$/i;
 function loginSay(t){const m=F("login-msg");m.hidden=!t;m.textContent=t||"";}
 F("google-btn").addEventListener("click",async()=>{if(!db)return;const b=F("google-btn");b.disabled=true;b.textContent="Opening Google…";
-  const{error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname,queryParams:{hd:"swiss-belhotel.com",prompt:"select_account"}}});
+  const{error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname,queryParams:{hd:"*",prompt:"select_account"}}});
   if(error){b.disabled=false;b.textContent="Sign in with Google";loginSay(/not enabled|provider/i.test(error.message)?"Google sign-in is not switched on yet. Ask Group Digital Marketing.":"Could not open Google sign-in: "+error.message);}});
 F("login-form").addEventListener("submit",async e=>{e.preventDefault();if(!db)return;
   const email=F("login-email").value.trim().toLowerCase();const pw=F("login-pw").value;const btn=F("login-btn");
-  if(!COMPANY.test(email))return loginSay("Use your @swiss-belhotel.com email.");
+  if(!COMPANY.test(email))return loginSay("Use your @swiss-belhotel.com or @zesthotel.com email.");
   if(pw.length<8)return loginSay("The password needs at least 8 characters.");
   btn.disabled=true;try{const{error}=await db.auth.signInWithPassword({email,password:pw});loginSay(error?"Wrong email or password. Everyone except super admins signs in with Google.":"");}finally{btn.disabled=false;}});
 window.addEventListener("pageshow",()=>{const b=F("google-btn");b.disabled=false;b.textContent="Sign in with Google";});
-/* Google sends errors back in the address (for example an account outside @swiss-belhotel.com) */
+/* Google sends errors back in the address (for example an account outside the company domains) */
 {const q=new URLSearchParams(location.search+"&"+location.hash.slice(1));const err=q.get("error_description")||q.get("error");
-  if(err){loginSay(/swiss-belhotel|database error|saving new user/i.test(err)?"Only @swiss-belhotel.com Google accounts can sign in. Choose your Swiss-Belhotel account in the Google window.":"Sign-in failed: "+err);
+  if(err){loginSay(/swiss-belhotel|database error|saving new user/i.test(err)?"Only @swiss-belhotel.com and @zesthotel.com Google accounts can sign in. Choose your work account in the Google window.":"Sign-in failed: "+err);
     try{history.replaceState({},"",location.pathname);}catch(e){}}}
 /* Set or change the password while signed in */
 const pwDlg=F("pw-dialog");
@@ -1133,7 +1133,7 @@ async function onSession(s){
   myId=s.user.id;myEmail=s.user.email||"";
   const[{data:ok,error:okErr},{data:rv},{data:ad}]=await Promise.all([db.rpc("session_ok"),db.rpc("is_reviewer"),db.rpc("is_admin")]);
   if(!okErr&&ok!==true){const company=COMPANY.test(myEmail);lastUser=undefined;await db.auth.signOut();
-    loginSay(company?"Please sign in with Google. Password sign-in is only for super admins.":`${myEmail} is not a Swiss-Belhotel account. Sign in with your @swiss-belhotel.com Google account.`);return;}
+    loginSay(company?"Please sign in with Google. Password sign-in is only for super admins.":`${myEmail} is not a company account. Sign in with your @swiss-belhotel.com or @zesthotel.com Google account.`);return;}
   isApprover=!!rv;isAdmin=!!(rv&&ad);
   F("tab-overview").hidden=false; /* hotels see a version limited to their own hotel */
   F("tab-access").hidden=!isApprover;if(!isApprover&&currentView==="access")currentView="queue";

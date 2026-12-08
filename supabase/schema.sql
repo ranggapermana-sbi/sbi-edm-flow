@@ -19,7 +19,17 @@ do $$ begin
   alter table public.reviewers add constraint reviewers_role_check check (role in ('reviewer', 'admin'));
 exception when duplicate_object then null; end $$;
 
--- Company sign-in: only @swiss-belhotel.com accounts, signed in with Google (SSO).
+-- Company email domains allowed to use the portal. To add a domain, add it here and run this file again.
+create or replace function public.company_email(p_email text)
+returns boolean
+language sql
+immutable
+as $$
+  select lower(coalesce(p_email, '')) like any (array['%@swiss-belhotel.com', '%@zesthotel.com']);
+$$;
+grant execute on function public.company_email(text) to authenticated, anon, service_role;
+
+-- Company sign-in: only company accounts (see company_email), signed in with Google (SSO).
 -- A super admin may also use a password, as a fallback if Google sign-in has a problem.
 -- Every rule below goes through session_ok(), so an older password session of a
 -- hotel or reviewer account, or any other email domain, sees and changes nothing.
@@ -30,7 +40,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select lower(coalesce(auth.jwt() ->> 'email', '')) like '%@swiss-belhotel.com'
+  select public.company_email(auth.jwt() ->> 'email')
      and (
        exists (select 1 from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) a
                where a ->> 'method' in ('oauth', 'sso/saml'))
@@ -313,7 +323,7 @@ declare
   result text;
 begin
   if not public.session_ok() then
-    raise exception 'sign in with your @swiss-belhotel.com Google account';
+    raise exception 'sign in with your company Google account';
   end if;
   select * into t from public.tickets where id = p_id and (owner = auth.uid() or public.is_member(hotel_code));
   if not found then
@@ -524,7 +534,7 @@ declare
   r public.reviews;
 begin
   if not public.session_ok() then
-    raise exception 'sign in with your @swiss-belhotel.com Google account';
+    raise exception 'sign in with your company Google account';
   end if;
   select * into t from public.tickets where id = p_id;
   if not found or not (t.owner = auth.uid() or public.is_member(t.hotel_code) or public.is_reviewer()) then
@@ -556,7 +566,7 @@ grant select, delete on public.edm_reports to authenticated;
 
 -- ============================================================
 -- 5c. Company accounts only
---     New sign-ins outside @swiss-belhotel.com are refused, and every
+--     New sign-ins outside the company domains are refused, and every
 --     table also requires session_ok() (restrictive rules are added on top
 --     of the rules above, so both must pass).
 -- ============================================================
@@ -567,8 +577,8 @@ security definer
 set search_path = public
 as $$
 begin
-  if lower(coalesce(new.email, '')) not like '%@swiss-belhotel.com' then
-    raise exception 'Only @swiss-belhotel.com accounts can use the EDM portal';
+  if not public.company_email(new.email) then
+    raise exception 'Only @swiss-belhotel.com and @zesthotel.com accounts can use the EDM portal';
   end if;
   return new;
 end;
@@ -578,14 +588,13 @@ create trigger only_company_email
   before insert on auth.users
   for each row execute function public.only_company_email();
 
-do $$ begin
-  alter table public.hotel_members add constraint hotel_members_company_email
-    check (email like '%@swiss-belhotel.com') not valid;
-exception when duplicate_object then null; end $$;
-do $$ begin
-  alter table public.reviewers add constraint reviewers_company_email
-    check (lower(email) like '%@swiss-belhotel.com') not valid;
-exception when duplicate_object then null; end $$;
+-- (dropped and added again, so a change in company_email takes effect)
+alter table public.hotel_members drop constraint if exists hotel_members_company_email;
+alter table public.hotel_members add constraint hotel_members_company_email
+  check (public.company_email(email)) not valid;
+alter table public.reviewers drop constraint if exists reviewers_company_email;
+alter table public.reviewers add constraint reviewers_company_email
+  check (public.company_email(email)) not valid;
 
 drop policy if exists "company sign-in only" on public.tickets;
 create policy "company sign-in only" on public.tickets as restrictive
@@ -613,7 +622,7 @@ insert into public.hotel_members (email, hotel_code, added_by)
 select distinct lower(t.owner_email), t.hotel_code, 'auto: existing ticket'
 from public.tickets t
 where t.owner_email is not null and t.hotel_code ~ '^[A-Z0-9]{2,10}$'
-  and lower(t.owner_email) like '%@swiss-belhotel.com'
+  and public.company_email(t.owner_email)
 on conflict do nothing;
 
 -- ============================================================

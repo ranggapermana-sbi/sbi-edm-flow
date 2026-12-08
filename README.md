@@ -38,8 +38,8 @@ Portal tempat tim hotel SBI mengajukan EDM, memeriksa sendiri (self-inspection) 
    ```
    Semua email yang ada di tabel ini bisa melihat semua tiket dan memberi keputusan. Email lain otomatis dianggap tim hotel.
 
-### 3. Login: Google (SSO) khusus @swiss-belhotel.com
-Semua orang login dengan akun Google @swiss-belhotel.com. Super admin masih bisa memakai password sebagai cadangan kalau Google bermasalah.
+### 3. Login: Google (SSO) khusus @swiss-belhotel.com dan @zesthotel.com
+Semua orang login dengan akun Google @swiss-belhotel.com atau @zesthotel.com. Daftar domain ada di fungsi `company_email()` di schema.sql. Super admin masih bisa memakai password sebagai cadangan kalau Google bermasalah.
 
 **A. Google Cloud Console** (pakai akun @swiss-belhotel.com, di https://console.cloud.google.com):
 1. Buat project, misalnya `SBI EDM Portal`.
