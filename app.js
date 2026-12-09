@@ -247,8 +247,8 @@ function htmlChecks(doc,win,html,brandHex,probe,ctx){ctx=ctx||{};
   if(ibs.length){const cs=ibs.flatMap(colorsIn);const ok=cs.includes(brand);out.push({label:"#instantbenefits in brand color",status:ok?"pass":"fail",detail:ok?"":`Found ${cs[0]||"no color"}, expected ${brandHex}.`});}
   else out.push({label:"#instantbenefits in brand color",status:"warn",detail:"The About SBEC text was not found."});
   const su=anchors.find(a=>/sign\s*up/i.test(a.textContent));
-  if(su){const cs=colorsIn(su);const href=su.getAttribute("href")||"";const okC=cs.includes(brand),okH=/swiss-belhotel\.com/i.test(href);out.push({label:"Sign up: brand color, links to swiss-belhotel.com",status:okC&&okH?"pass":"fail",detail:[okC?"":`color ${cs[0]||"none"}, expected ${brandHex}`,okH?"":`links to ${href||"nothing"}`].filter(Boolean).join("; ")});}
-  else out.push({label:"Sign up: brand color, links to swiss-belhotel.com",status:"warn",detail:"No Sign up link found."});
+  if(su){const cs=colorsIn(su);const href=su.getAttribute("href")||"";const okC=cs.includes(brand),okH=(()=>{try{return/(^|\.)(swiss-belhotel|zesthotel)\.com$/i.test(new URL(href).hostname);}catch(e){return false;}})();out.push({label:"Sign up: brand color, links to swiss-belhotel.com / zesthotel.com",status:okC&&okH?"pass":"fail",detail:[okC?"":`color ${cs[0]||"none"}, expected ${brandHex}`,okH?"":`links to ${href||"nothing"}`].filter(Boolean).join("; ")});}
+  else out.push({label:"Sign up: brand color, links to swiss-belhotel.com / zesthotel.com",status:"warn",detail:"No Sign up link found."});
   // fonts + misc
   /* fonts: the font actually applied to each piece of text must include Helvetica, Georgia or Arial.
      Text with no font declared at all falls back to the email client's default and is not counted. */
