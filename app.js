@@ -963,16 +963,19 @@ async function renderAccess(reload){if(!isApprover)return;
   F("a-wait-box").hidden=!unlinked.length;
   F("a-wait").replaceChildren(...unlinked.map(u=>el("li",null,el("span",{class:"code"},u.email),el("span",{style:"color:var(--muted);font-size:12px"},u.last_sign_in_at?" · last sign-in "+fmtWhen(u.last_sign_in_at):""),
     " ",el("button",{type:"button",class:"btn small",onclick:()=>{ax.email.value=u.email;ax.hq.focus();window.scrollTo({top:F("a-form").offsetTop-80,behavior:"smooth"});}},"Link to hotel"))));
-  // table grouped by email
-  const q=ax.q.value.trim().toLowerCase();const by=new Map();
-  accessRows.forEach(r=>{if(!by.has(r.email))by.set(r.email,[]);by.get(r.email).push(r);});
-  const groups=[...by.entries()].filter(([em,rs])=>!q||em.includes(q)||rs.some(r=>r.hotel_code.toLowerCase().includes(q)||((HOTEL[r.hotel_code]||{}).name||"").toLowerCase().includes(q)));
-  F("a-count").textContent=`${by.size} email(s) · ${new Set(accessRows.map(r=>r.hotel_code)).size} hotel(s) covered`;
-  F("a-body").replaceChildren(...(groups.length?groups.map(([em,rs])=>el("tr",null,
-    el("td",null,el("div",{class:"code"},em),rs.length>1?el("div",{style:"font-size:12px;color:var(--muted)"},`Cluster · ${rs.length} hotels`):null),
-    el("td",null,el("div",{class:"chips"},rs.map(r=>el("span",{class:"chip",title:`Added ${r.added_at?fmtWhen(r.added_at):""}${r.added_by?" by "+r.added_by:""}`},HOTEL[r.hotel_code]?`${HOTEL[r.hotel_code].name} (${r.hotel_code})`:r.hotel_code,
-      el("button",{type:"button","aria-label":`Remove ${r.hotel_code} from ${em}`,onclick:()=>removeAccess(em,r.hotel_code)},"×"))))),
-    el("td",{style:"white-space:nowrap"},el("button",{type:"button",class:"btn small",onclick:()=>{ax.email.value=em;ax.hq.focus();window.scrollTo({top:F("a-form").offsetTop-80,behavior:"smooth"});}},"Add hotel")," ",confirmButton("Remove all",()=>removeAccess(em,null)))))
+  // table grouped by hotel: hotel name >> the emails that can submit for it
+  const q=ax.q.value.trim().toLowerCase();const by=new Map();const perEmail=new Map();
+  accessRows.forEach(r=>{if(!by.has(r.hotel_code))by.set(r.hotel_code,[]);by.get(r.hotel_code).push(r);perEmail.set(r.email,(perEmail.get(r.email)||0)+1);});
+  const hname=c=>(HOTEL[c]||{}).name||c;
+  const groups=[...by.entries()].sort((a,b)=>hname(a[0]).localeCompare(hname(b[0])))
+    .filter(([c,rs])=>!q||c.toLowerCase().includes(q)||hname(c).toLowerCase().includes(q)||rs.some(r=>r.email.includes(q)));
+  F("a-count").textContent=`${by.size} hotel(s) · ${perEmail.size} email(s)`;
+  F("a-body").replaceChildren(...(groups.length?groups.map(([c,rs])=>el("tr",null,
+    el("td",null,el("div",null,hname(c)),el("div",{class:"code",style:"color:var(--muted)"},c)),
+    el("td",null,el("div",{class:"chips",style:"margin-top:0"},rs.slice().sort((a,b)=>a.email.localeCompare(b.email)).map(r=>el("span",{class:"chip",title:`Added ${r.added_at?fmtWhen(r.added_at):""}${r.added_by?" by "+r.added_by:""}${perEmail.get(r.email)>1?` · also linked to ${perEmail.get(r.email)-1} other hotel(s)`:""}`},
+      el("span",{class:"code"},r.email),perEmail.get(r.email)>1?el("span",{style:"color:var(--muted)"},` +${perEmail.get(r.email)-1}`):null,
+      el("button",{type:"button","aria-label":`Remove ${r.email} from ${c}`,onclick:()=>removeAccess(r.email,c)},"×"))))),
+    el("td",{style:"white-space:nowrap"},el("button",{type:"button",class:"btn small",onclick:()=>{ax.email.value="";newHotels=[c];drawChips();ax.email.focus();window.scrollTo({top:F("a-form").offsetTop-80,behavior:"smooth"});}},"Add email"))))
     :[el("tr",null,el("td",{colspan:"3",class:"empty"},accessRows.length?"No match.":"No one is linked to a hotel yet. Add the first email above."))]));}
 
 /* Reviewers: everyone with reviewer rights can see the list; only super admins change it. */
