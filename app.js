@@ -7,6 +7,9 @@ const BRANDS={
   belresidences:{name:"Swiss-Belresidences",hex:"#6d6e71"}, maua:{name:"MĀUA",hex:"#c29472"}, zest:{name:"Zest",hex:"#b1d34a"},
   belvillas:{name:"Swiss-Belvillas",hex:"#00a9d2"}, belsuites:{name:"Swiss-Belsuites",hex:"#fdb813"}, grand:{name:"Grand Swiss-Belhotel",hex:"#d8c890"}, bohemia:{name:"Bohemia",hex:"#404041"}
 };
+/* Where the main offer may link: the group sites (and their subdomains, e.g. riahi.swiss-belhotel.com) and the hotels' official microsites.
+   New microsite? Add its domain here. */
+const OFFER_HOST=/(^|\.)(swiss-belhotel\.com|zesthotel\.com|ashvaswiss-belresort\.com|mauahotel\.com|hotelciputraworld\.com)$/;
 const HOTEL_ROWS=`SSVP|Swiss-Belsuites Victoria Park|belsuites
 SBAM|Swiss-Belhotel Ambon|belhotel
 ZHAM|Zest by Swiss-Belhotel Ambon|zest
@@ -332,9 +335,9 @@ function htmlChecks(doc,win,html,brandHex,probe,ctx){ctx=ctx||{};
     const ctas=[...doc.querySelectorAll("mj-button")].filter(top).concat(anchors.filter(a=>top(a)&&!a.querySelector("img")&&!inFooter(a)&&buttons.some(b=>b.a===a)));
     const links=[...(hero?[hero]:[]),...ctas].map(n=>({n,href:hrefOf(n).trim()})).filter(x=>x.href);
     const hostOf=u=>{try{return new URL(u).hostname.toLowerCase();}catch(e){return"";}};
-    const off=links.filter(x=>!/(^|\.)(swiss-belhotel|zesthotel)\.com$/.test(hostOf(x.href)));
-    out.push({label:"Main offer links to swiss-belhotel.com / zesthotel.com",status:!links.length?"warn":off.length?"fail":"pass",
-      detail:!links.length?"No link found on the main offer image or button above \"Explore More Offers\".":off.length?`Must link to the hotel's offer on swiss-belhotel.com or zesthotel.com, found: ${[...new Set(off.map(x=>hostOf(x.href)||x.href.slice(0,40)))].slice(0,3).join(", ")}`:`${links.length} main offer link(s) go to the hotel website.`});
+    const off=links.filter(x=>!OFFER_HOST.test(hostOf(x.href)));
+    out.push({label:"Main offer links to swiss-belhotel.com / zesthotel.com / microsite",status:!links.length?"warn":off.length?"fail":"pass",
+      detail:!links.length?"No link found on the main offer image or button above \"Explore More Offers\".":off.length?`Must link to the hotel's offer on swiss-belhotel.com, zesthotel.com or the hotel's official microsite, found: ${[...new Set(off.map(x=>hostOf(x.href)||x.href.slice(0,40)))].slice(0,3).join(", ")}`:`${links.length} main offer link(s) go to the hotel website.`});
     // main offer image alt = promotion name
     const norm=t=>(t||"").toLowerCase().replace(/[^a-z0-9%]+/g," ").trim();
     const camp=norm(ctx.campaign);const alt=hero?(hero.getAttribute("alt")||"").trim():"";
@@ -476,9 +479,9 @@ function refresh(){
   man.append(mb);rail.append(man);
   // blockers
   const blk=[];
-  if(session&&!isApprover&&!myHotels.length)blk.push(`Your email ${myEmail} is not linked to a hotel yet. Ask Group Digital Marketing to add you on the Access page.`);
+  if(session&&!isApprover&&!myHotels.length)blk.push(`Your email ${myEmail} is not linked to a hotel yet. Ask Group Guest Loyalty & CRM Marketing to add you on the Access page.`);
   else if(!h)blk.push("Choose your hotel.");
-  else if(session&&!isApprover&&!myHotels.includes(h.code)&&!form.existing)blk.push(`Your email is not linked to ${h.name}. Ask Group Digital Marketing for access.`);
+  else if(session&&!isApprover&&!myHotels.includes(h.code)&&!form.existing)blk.push(`Your email is not linked to ${h.name}. Ask Group Guest Loyalty & CRM Marketing for access.`);
   if(!f.pic||!f.picPosition)blk.push("Add the PIC name and position.");
   if(!f.campaign)blk.push("Add the campaign name.");
   const dFix=dl.filter(x=>x.status==="fail"||x.status==="todo").length;if(dFix)blk.push(`${dFix} Whizzmailer setting(s) to fill in or fix.`);
@@ -718,7 +721,7 @@ function renderDetail(){
       const prev=decisions.get(id);const entry={status,note:note.value.trim(),by:myEmail,at:nowIso()};
       const draft=noteDrafts.get(id);noteDrafts.delete(id); /* cleared before saving: the save re-renders the ticket */
       try{await saveReview(id,{status,note:entry.note,by:myEmail,at:entry.at,history:[...((prev&&prev.history)||[]),entry].slice(-30)});const n=F("d-note");if(n)n.value="";toast(status==="approved"?"Approved.":status==="scheduled"?"Marked as scheduled.":"Sent back for revision.");}
-      catch(e){if(draft)noteDrafts.set(id,draft);toast("Only reviewers from Group Digital Marketing can record a decision.");}};
+      catch(e){if(draft)noteDrafts.set(id,draft);toast("Only reviewers from Group Guest Loyalty & CRM Marketing can record a decision.");}};
     if(st==="approved"||st==="scheduled"){note.placeholder="Optional note, e.g. scheduled time in Whizzmailer.";
       kids.push(el("div",{class:"sec"},el("h3",null,st==="scheduled"?"Scheduled in Whizzmailer":"Next: schedule in Whizzmailer"),
         el("p",{style:"margin:0 0 8px;font-size:13px;color:var(--muted)"},st==="scheduled"?"This EDM is scheduled. Send it back only if something must change before it goes out.":`Publish and schedule it in Whizzmailer for ${fmtDate(s.start)}, then mark it here.`),
@@ -745,14 +748,14 @@ function monthCount(code,ym){const k=code+"|"+ym;if(monthCountFresh.has(k))retur
 function renderHotelRule(ym){
   const codes=[...new Set([...myHotels,...[...subs.values()].map(s=>s.hotelCode)].filter(Boolean))].sort();
   const box=F("o-rule");box.hidden=false;
-  if(!codes.length){box.replaceChildren(el("div",{class:"rule"},el("span",{class:"pill s-fail"},"No EDM yet"),el("span",{class:"msg"},"Your email is not linked to a hotel yet. Ask Group Digital Marketing to add you on the Access page.")));return;}
+  if(!codes.length){box.replaceChildren(el("div",{class:"rule"},el("span",{class:"pill s-fail"},"No EDM yet"),el("span",{class:"msg"},"Your email is not linked to a hotel yet. Ask Group Guest Loyalty & CRM Marketing to add you on the Access page.")));return;}
   const label=new Date(ym+"-01T00:00:00").toLocaleDateString("en-GB",{month:"long",year:"numeric"});
   box.replaceChildren(...codes.map(c=>{const h=HOTEL[c];const n=monthCount(c,ym);
     const[cls,tag,msg]=n===undefined?["s-info","Checking…",""]
       :n===0?["s-fail","No EDM yet",`No EDM is scheduled to publish in ${label} yet. Each hotel must send at least 1.`]
       :n===1?["s-pass","Within limit",`1 of 2 EDMs scheduled to publish in ${label}. You can schedule 1 more.`]
       :n===2?["s-warn","Limit reached",`2 of 2 EDMs scheduled to publish in ${label}. The next EDM must publish in another month.`]
-      :["s-fail","Over limit",`${n} EDMs scheduled in ${label}; the maximum is 2. Contact Group Digital Marketing.`];
+      :["s-fail","Over limit",`${n} EDMs scheduled in ${label}; the maximum is 2. Contact Group Guest Loyalty & CRM Marketing.`];
     return el("div",{class:"rule"},el("b",null,h?h.name:c),el("span",{class:"code",style:"color:var(--muted)"},c),el("span",{class:"pill "+cls},tag),el("span",{class:"msg"},msg));}));}
 function renderOverview(){
   const ym=F("o-month").value;
@@ -993,7 +996,7 @@ async function removeReviewer(email){const{error}=await db.from("reviewers").del
   if(error){toast(/super admin must remain/i.test(error.message)?"At least one super admin must remain.":"Could not remove: "+error.message);return;}
   toast(`${email} is no longer a reviewer.`);renderAccess(true);}
 function renderReviewers(){F("r-form").hidden=!isAdmin;
-  F("r-lede").textContent=isAdmin?"Reviewers (Group Digital Marketing) see every hotel, approve EDMs and give hotel access. As a super admin you can also add or remove reviewers.":"Reviewers (Group Digital Marketing) see every hotel, approve EDMs and give hotel access. Only a super admin can add or remove reviewers.";
+  F("r-lede").textContent=isAdmin?"Reviewers (Group Guest Loyalty & CRM Marketing) see every hotel, approve EDMs and give hotel access. As a super admin you can also add or remove reviewers.":"Reviewers (Group Guest Loyalty & CRM Marketing) see every hotel, approve EDMs and give hotel access. Only a super admin can add or remove reviewers.";
   const admins=reviewerRows.filter(r=>r.role==="admin").length;
   F("r-body").replaceChildren(...(reviewerRows.length?reviewerRows.map(r=>{const me=r.email.toLowerCase()===myEmail.toLowerCase();const lastAdmin=r.role==="admin"&&admins<=1;
     let roleCell;
@@ -1105,7 +1108,7 @@ const COMPANY=/@(swiss-belhotel|zesthotel)\.com$/i;
 function loginSay(t){const m=F("login-msg");m.hidden=!t;m.textContent=t||"";}
 F("google-btn").addEventListener("click",async()=>{if(!db)return;const b=F("google-btn");b.disabled=true;b.textContent="Opening Google…";
   const{error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname,queryParams:{hd:"*",prompt:"select_account"}}});
-  if(error){b.disabled=false;b.textContent="Sign in with Google";loginSay(/not enabled|provider/i.test(error.message)?"Google sign-in is not switched on yet. Ask Group Digital Marketing.":"Could not open Google sign-in: "+error.message);}});
+  if(error){b.disabled=false;b.textContent="Sign in with Google";loginSay(/not enabled|provider/i.test(error.message)?"Google sign-in is not switched on yet. Ask Group Guest Loyalty & CRM Marketing.":"Could not open Google sign-in: "+error.message);}});
 F("login-form").addEventListener("submit",async e=>{e.preventDefault();if(!db)return;
   const email=F("login-email").value.trim().toLowerCase();const pw=F("login-pw").value;const btn=F("login-btn");
   if(!COMPANY.test(email))return loginSay("Use your @swiss-belhotel.com or @zesthotel.com email.");

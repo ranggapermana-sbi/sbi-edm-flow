@@ -1,6 +1,6 @@
 # SBI EDM Approval
 
-Portal tempat tim hotel SBI mengajukan EDM, memeriksa sendiri (self-inspection) terhadap EDM Template Guideline 2026, lalu mendapatkan approval dari tim Group Digital Marketing.
+Portal tempat tim hotel SBI mengajukan EDM, memeriksa sendiri (self-inspection) terhadap EDM Template Guideline 2026, lalu mendapatkan approval dari tim Group Guest Loyalty & CRM Marketing.
 
 - **Hosting**: Vercel (halaman statis + 2 fungsi server di folder `api/`)
 - **Database, login, dan penyimpanan screenshot**: Supabase
@@ -29,7 +29,7 @@ Portal tempat tim hotel SBI mengajukan EDM, memeriksa sendiri (self-inspection) 
 ### 2. Supabase: jalankan SQL
 1. Buka **SQL Editor → New query**.
 2. Paste seluruh isi `supabase/schema.sql`, lalu klik **Run**.
-3. Daftarkan reviewer (tim Group Digital Marketing) dengan query berikut:
+3. Daftarkan reviewer (tim Group Guest Loyalty & CRM Marketing) dengan query berikut:
    ```sql
    insert into public.reviewers (email) values
      ('nama1@swiss-belhotel.com'),
