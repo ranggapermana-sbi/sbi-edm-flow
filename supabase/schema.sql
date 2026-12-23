@@ -3,7 +3,7 @@
 -- It is safe to run again: every statement checks whether the object exists first.
 
 -- ============================================================
--- 1. Reviewers (Group Digital Marketing)
+-- 1. Reviewers (Group Guest Loyalty & CRM Marketing)
 --    Everyone whose login email is in this table can see every ticket
 --    and approve, send back or mark tickets as scheduled.
 -- ============================================================
@@ -626,7 +626,7 @@ where t.owner_email is not null and t.hotel_code ~ '^[A-Z0-9]{2,10}$'
 on conflict do nothing;
 
 -- ============================================================
--- 6. Add the Group Digital Marketing reviewers
+-- 6. Add the Group Guest Loyalty & CRM Marketing reviewers
 --    Replace the example address and run this part again whenever
 --    the team changes. Remove someone with:
 --    delete from public.reviewers where email = 'name@swiss-belhotel.com';
