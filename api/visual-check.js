@@ -30,7 +30,7 @@ ALREADY VERIFIED FROM THE EMAIL HTML (exact, not by eye). Treat these as pass an
 ${ctx.verified.map((v) => "- " + v).join("\n")}
 `
     : "";
-  return `You are checking a hotel marketing email (EDM) for SBI (Swiss-Belhotel International) against the group's 2026 EDM template guideline, before it is sent to the Group Digital Marketing team for approval.
+  return `You are checking a hotel marketing email (EDM) for SBI (Swiss-Belhotel International) against the group's 2026 EDM template guideline, before it is sent to the Group Guest Loyalty & CRM Marketing team for approval.
 The ${imageCount} image(s) are ONE email, a full-page screenshot cut top to bottom into consecutive slices (image 1 is the top).
 
 Hotel: ${ctx.hotelName} (${ctx.hotelCode}). Brand: ${ctx.brandName}. Brand color: ${ctx.brandHex}.
