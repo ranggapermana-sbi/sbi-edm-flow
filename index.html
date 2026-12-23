@@ -171,8 +171,10 @@ tbody tr.click{cursor:pointer} tbody tr.click:hover td{background:var(--soft)}
 .hist{font-size:13px;display:flex;flex-direction:column;gap:6px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;font-size:13px;z-index:40;max-width:calc(100% - 32px)}
 .guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px} /* 2 cards + 4 boxes = two rows of three */
-@media (max-width:1000px){.guide{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:640px){.guide{grid-template-columns:1fr}}
+.guide.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.guide-h{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--title);font-size:20px;margin:24px 0 10px}
+@media (max-width:1000px){.guide,.guide.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.guide,.guide.four{grid-template-columns:1fr}}
 .guide-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);color:var(--ink);text-decoration:none;transition:border-color .15s,transform .15s}
 .guide-card:hover,.guide-card:focus-visible{border-color:var(--muted);transform:translateY(-2px)}
 .guide-card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#f4f4f4}
@@ -528,7 +530,23 @@ dialog.pw form{display:flex;flex-direction:column;gap:12px}
 
   <section id="view-guide" hidden>
     <h1>Guidelines reference</h1>
-    <p class="lede">Summary of the EDM Template guideline 2026 used by every check on this page.</p>
+    <p class="lede">How to submit an EDM on this portal, and a summary of the EDM Template guideline 2026 used by every check. Files open in Google Drive: use your work Google account.</p>
+    <h2 class="guide-h">How to submit on this portal</h2>
+    <div class="guide four">
+      <a class="guide-card" href="https://drive.google.com/file/d/1rBlT36YVj4CLuylEn-u0Gg015cUsQ4g6/view?usp=sharing" target="_blank" rel="noopener">
+        <img src="/img/portal-guide-cover.jpg" alt="EDM Approval Submission guideline cover" loading="lazy" width="960" height="540">
+        <span>EDM Approval Submission Guidelines <em>PDF ↗</em></span></a>
+      <a class="guide-card" href="https://drive.google.com/file/d/1g_x_d1WjIzk-U054c5_pLQx16tsGGm8U/view?usp=sharing" target="_blank" rel="noopener">
+        <img src="/img/portal-howto-cover.jpg" alt="How to submit an EDM video cover" loading="lazy" width="960" height="540">
+        <span>How to Submit an EDM, step by step <em>Video, English ↗</em></span></a>
+      <a class="guide-card" href="https://drive.google.com/file/d/17dtUIfN-O_bHMsqA0A_Qed3IKQtwYIxc/view?usp=sharing" target="_blank" rel="noopener">
+        <img src="/img/portal-training-id.jpg" alt="EDM form submission training recording in Bahasa Indonesia" loading="lazy" width="960" height="540">
+        <span>New EDM Form Submission Training Recording <em>Video, Bahasa Indonesia ↗</em></span></a>
+      <a class="guide-card" href="https://drive.google.com/file/d/1CNOtFt7ir3mV1AxFyVCDlen_UeO1q2t7/view?usp=sharing" target="_blank" rel="noopener">
+        <img src="/img/portal-training-en.jpg" alt="EDM form submission training recording in English" loading="lazy" width="960" height="540">
+        <span>New EDM Form Submission Training Recording <em>Video, English ↗</em></span></a>
+    </div>
+    <h2 class="guide-h">EDM Template guideline 2026</h2>
     <div class="guide">
       <a class="guide-card" href="https://drive.google.com/file/d/1aQ-V77Iav0YBRx97Rx41CW5XuLsHxFVC/view?usp=sharing" target="_blank" rel="noopener">
         <img src="/img/guidelines-cover.jpg" alt="EDM Template 2026 guideline cover" loading="lazy" width="960" height="541">
