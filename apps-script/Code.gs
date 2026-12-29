@@ -15,9 +15,9 @@
  */
 
 const SENDER_NAME = 'SBI EDM Approval';
-// Sent from this address and replies go to it. It must be a "Send mail as" address
-// in the Gmail settings of the account that owns this script; if it is not, mail
-// goes out from the account itself.
+// true: sent from Google Workspace's no-reply address (noreply@<your domain>), so recipients
+// cannot reply. false: sent from FROM (a "Send mail as" address of this account), and replies go there.
+const NO_REPLY = true;
 const FROM = 'sbec@swiss-belhotel.com';
 
 function setup() {
@@ -44,7 +44,8 @@ function doPost(e) {
   if (!to.length || !req.subject) return reply_({ ok: false, error: 'no recipients' });
 
   const opts = { htmlBody: String(req.html || ''), name: SENDER_NAME };
-  if (GmailApp.getAliases().indexOf(FROM) >= 0) { opts.from = FROM; opts.replyTo = FROM; }
+  if (NO_REPLY) opts.noReply = true;
+  else if (GmailApp.getAliases().indexOf(FROM) >= 0) { opts.from = FROM; opts.replyTo = FROM; }
   GmailApp.sendEmail(to.join(','), String(req.subject).slice(0, 250), String(req.text || ''), opts);
   return reply_({ ok: true, sent: to.length });
 }
