@@ -547,7 +547,9 @@ function rowSummary(r){return{...(r.summary||{}),owner:r.owner,ownerEmail:r.owne
 async function getFull(id){const c=fullCache.get(id);const s=subs.get(id);if(c&&(!s||c.updatedAt===s.updatedAt))return c;if(!db)return null;
   const{data,error}=await db.from("tickets").select("*").eq("id",id).maybeSingle();if(error||!data)return null;
   const v={...(data.data||{}),...rowSummary(data)};fullCache.set(id,v);return v;}
-async function saveReview(id,obj){const{error}=await db.from("reviews").upsert({ticket_id:id,owner:ownerOf(id),status:obj.status,at:obj.at,data:obj});if(error)throw error;await loadData();}
+/* Email: the server works out what changed and sends it once (api/notify.js). Never blocks the page. */
+function notify(id){db.auth.getSession().then(({data:{session:s}})=>{if(s)fetch("/api/notify",{method:"POST",keepalive:true,headers:{"content-type":"application/json",authorization:"Bearer "+s.access_token},body:JSON.stringify({id})}).catch(()=>{});}).catch(()=>{});}
+async function saveReview(id,obj){const{error}=await db.from("reviews").upsert({ticket_id:id,owner:ownerOf(id),status:obj.status,at:obj.at,data:obj});if(error)throw error;if(obj.status!=="reviewing")notify(id);await loadData();}
 const LIST_COLS="id,owner,owner_email,ticket,hotel_code,start_at,state,created_at,updated_at,submitted_at,first_submitted_at,summary";
 let loading=null;
 function loadData(){if(!db||!session)return Promise.resolve();if(loading)return loading;monthCountFresh.clear();
@@ -610,7 +612,7 @@ async function save(submit){
       submitted_at:submit?now:(prev.submittedAt||null),first_submitted_at:prev.firstSubmittedAt||prev.submittedAt||(submit?now:null),summary,data:full};
     const{error:ue}=await db.from("tickets").upsert(row);if(ue)throw ue;
     let ticket=prev.ticket||null;
-    if(submit){const{data:t,error:te}=await db.rpc("assign_ticket",{p_id:id});if(te)throw te;ticket=t;}
+    if(submit){const{data:t,error:te}=await db.rpc("assign_ticket",{p_id:id});if(te)throw te;ticket=t;notify(id);}
     fullCache.delete(id);quotaCache.clear();
     form.id=id;form.existing=true;
     if(form.files.length){form.files=[];form.aiSig=sigStored;}

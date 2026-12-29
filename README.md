@@ -104,6 +104,27 @@ Setelah diisi, lakukan **Redeploy**. Hasil setiap pembersihan bisa dilihat di Ve
 - Report disimpan di tabel `edm_reports` dengan salinan hotel, campaign dan tanggal kirim, jadi **tidak ikut terhapus** oleh pembersihan otomatis 3 bulan. Ukurannya sangat kecil. Super admin yang menghapus tiket juga menghapus report-nya.
 - Aturan (hanya tiket Scheduled, minimal 14 hari setelah kirim, angka valid, hanya hotelnya sendiri) dijaga oleh fungsi database `submit_report`.
 
+## Email notifikasi tiket
+
+Portal mengirim email otomatis setiap status tiket berubah:
+
+| Kejadian | Penerima |
+| --- | --- |
+| Tiket baru, atau tiket yang dikirim ulang setelah revisi | Semua reviewer (halaman Access) |
+| Needs revision (beserta catatan reviewer) | Pengirim tiket dan semua email yang punya akses ke hotel itu |
+| Approved | Pengirim tiket dan semua email yang punya akses ke hotel itu |
+| Scheduled (beserta tanggal kirim) | Pengirim tiket dan semua email yang punya akses ke hotel itu |
+
+Email dikirim dari akun Google yang memasang `apps-script/Code.gs` (Google Apps Script, kuota ±1.500 email/hari untuk akun Workspace). Hanya alamat @swiss-belhotel.com dan @zesthotel.com yang dikirimi. Setiap kejadian dikirim satu kali (tabel `notify_log`).
+
+Setup:
+1. Buka script.google.com dengan akun pengirim, buat project baru, tempel isi `apps-script/Code.gs`, simpan.
+2. Pilih fungsi `setup`, klik Run, izinkan akses. Salin secret dari Execution log.
+3. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Salin Web app URL.
+4. Di Vercel > Settings > Environment Variables, tambahkan `EDM_MAIL_URL` (Web app URL) dan `EDM_MAIL_SECRET` (secret dari langkah 2), lalu Redeploy.
+
+Selama dua variabel itu belum diisi, portal berjalan seperti biasa tanpa email.
+
 ## Akses hotel (halaman Access)
 Reviewer mengatur email mana yang boleh submit untuk hotel mana di menu **Access** (`/access`, hanya terlihat oleh reviewer).
 - Satu email bisa dihubungkan ke satu hotel, atau beberapa hotel untuk PIC cluster.
