@@ -617,6 +617,18 @@ create policy "screenshots: company sign-in only" on storage.objects as restrict
   using (bucket_id <> 'screenshots' or public.session_ok())
   with check (bucket_id <> 'screenshots' or public.session_ok());
 
+-- ============================================================
+-- 5d. Email notifications: one row per email sent, so each event is sent once.
+--     Only the server (secret key) reads or writes it: no policies on purpose.
+-- ============================================================
+create table if not exists public.notify_log (
+  key       text primary key,
+  ticket_id text not null,
+  event     text not null,
+  sent_at   timestamptz not null default now()
+);
+alter table public.notify_log enable row level security;
+
 -- Keep access for people who already submitted before hotel access existed.
 insert into public.hotel_members (email, hotel_code, added_by)
 select distinct lower(t.owner_email), t.hotel_code, 'auto: existing ticket'
