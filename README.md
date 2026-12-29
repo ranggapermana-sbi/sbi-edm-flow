@@ -115,7 +115,7 @@ Portal mengirim email otomatis setiap status tiket berubah:
 | Approved | Pengirim tiket dan semua email yang punya akses ke hotel itu |
 | Scheduled (beserta tanggal kirim) | Pengirim tiket dan semua email yang punya akses ke hotel itu |
 
-Email dikirim dari akun Google yang memasang `apps-script/Code.gs` (Google Apps Script, kuota ±1.500 email/hari untuk akun Workspace). Hanya alamat @swiss-belhotel.com dan @zesthotel.com yang dikirimi. Setiap kejadian dikirim satu kali (tabel `notify_log`).
+Email dikirim dari sbec@swiss-belhotel.com (alias "Send mail as" di Gmail akun yang memasang `apps-script/Code.gs`; ubah `FROM` di skrip untuk alamat lain). Balasan penerima masuk ke alamat itu. Pengirimnya Google Apps Script (kuota ±1.500 email/hari untuk akun Workspace). Hanya alamat @swiss-belhotel.com dan @zesthotel.com yang dikirimi. Setiap kejadian dikirim satu kali (tabel `notify_log`).
 
 Setup:
 1. Buka script.google.com dengan akun pengirim, buat project baru, tempel isi `apps-script/Code.gs`, simpan.
