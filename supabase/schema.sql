@@ -628,6 +628,10 @@ create table if not exists public.notify_log (
   sent_at   timestamptz not null default now()
 );
 alter table public.notify_log enable row level security;
+-- The server reads who to email and logs each email with the secret key (service_role).
+grant select, insert, delete on public.notify_log to service_role;
+revoke all on public.notify_log from anon, authenticated;
+grant select on public.reviewers, public.hotel_members to service_role;
 
 -- Keep access for people who already submitted before hotel access existed.
 insert into public.hotel_members (email, hotel_code, added_by)
