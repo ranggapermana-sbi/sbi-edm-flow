@@ -122,27 +122,28 @@ export default async function handler(req, res) {
       if (!r.ok || (await r.json()) !== true) return res.status(403).json({ error: "Only reviewers send decisions." });
     }
 
-    // 3. Send each event once.
+    // 3. Who gets it (worked out before anything is logged).
     const admin = { apikey: secret, "content-type": "application/json" };
-    const key = `${id}:${ev}:${at}`;
-    const lg = await fetch(`${base}/rest/v1/notify_log`, { method: "POST", headers: { ...admin, prefer: "return=minimal" }, body: JSON.stringify({ key, ticket_id: id, event: ev }) });
-    if (lg.status === 409) return res.status(200).json({ ok: true, skipped: "already sent" });
-    if (!lg.ok) return res.status(502).json({ error: `log ${lg.status}` });
-
-    // 4. Who gets it.
     let to;
     if (ev === "submitted") to = (await get("reviewers?select=email", admin)).map((r) => r.email);
     else to = [tk.owner_email, ...(await get(`hotel_members?hotel_code=eq.${encodeURIComponent(tk.hotel_code)}&select=email`, admin)).map((r) => r.email)];
     to = [...new Set(to.filter(Boolean).map((e) => e.trim().toLowerCase()))].filter((e) => COMPANY.test(e));
+    if (!to.length) return res.status(200).json({ ok: false, skipped: "no recipients" });
     const prev = rv && rv.data && Array.isArray(rv.data.history) ? rv.data.history.filter((h) => h.at < sub).pop() : null;
     const mail = build(ev, tk, rv, prev && prev.status);
 
+    // 4. Send each event once: claim it in notify_log, and release the claim if sending fails.
+    const key = `${id}:${ev}:${at}`;
+    const lg = await fetch(`${base}/rest/v1/notify_log`, { method: "POST", headers: { ...admin, prefer: "return=minimal" }, body: JSON.stringify({ key, ticket_id: id, event: ev }) });
+    if (lg.status === 409) return res.status(200).json({ ok: true, skipped: "already sent" });
+    if (!lg.ok) return res.status(502).json({ error: `log ${lg.status}` });
     const unlog = () => fetch(`${base}/rest/v1/notify_log?key=eq.${encodeURIComponent(key)}`, { method: "DELETE", headers: admin }).catch(() => {});
-    if (!to.length) { await unlog(); return res.status(200).json({ ok: false, skipped: "no recipients" }); }
-    const r = await fetch(mailUrl, { method: "POST", redirect: "follow", headers: { "content-type": "text/plain" }, body: JSON.stringify({ secret: mailSecret, to, ...mail }) });
     let out = {};
-    try { out = await r.json(); } catch {}
-    if (!out.ok) { await unlog(); return res.status(502).json({ error: out.error || `mail ${r.status}` }); }
+    try {
+      const r = await fetch(mailUrl, { method: "POST", redirect: "follow", headers: { "content-type": "text/plain" }, body: JSON.stringify({ secret: mailSecret, to, ...mail }) });
+      try { out = await r.json(); } catch { out = { error: `mail ${r.status}` }; }
+    } catch (e) { out = { error: "mail unreachable" }; }
+    if (!out.ok) { await unlog(); return res.status(502).json({ error: out.error || "mail failed" }); }
     return res.status(200).json({ ok: true, event: ev, sent: out.sent });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.message || "Error" });
