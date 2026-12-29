@@ -58,7 +58,7 @@ function build(ev, t, rv, prevStatus) {
 ${note ? `<tr><td style="padding:0 26px 14px"><div style="border-left:3px solid ${C.color};background:#f7f5ef;padding:10px 14px;font-size:14px;line-height:1.5;white-space:pre-wrap"><b>Reviewer note</b><br>${esc(note)}</div></td></tr>` : ""}
 <tr><td style="padding:0 26px 6px"><table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.5">${rows.map(([k, v]) => `<tr><td style="padding:2px 16px 2px 0;color:#8a8577;vertical-align:top">${esc(k)}</td><td style="padding:2px 0">${esc(v)}</td></tr>`).join("")}</table></td></tr>
 <tr><td style="padding:16px 26px 24px"><a href="${link}" style="display:inline-block;background:#ee4e31;color:#fff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:6px">Open ticket</a></td></tr>
-</table><p style="font-size:12px;color:#8a8577;margin:14px 0 0">Sent automatically by the SBI EDM Approval portal. Replies are not read.</p></td></tr></table></body></html>`;
+</table><p style="font-size:12px;color:#8a8577;margin:14px 0 0">Sent automatically by the SBI EDM Approval portal.</p></td></tr></table></body></html>`;
   const text = `${C.head}\n\n${C.line}\n${note ? `\nReviewer note:\n${note}\n` : ""}\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nOpen ticket: ${link}\n`;
   return { subject, html, text };
 }
