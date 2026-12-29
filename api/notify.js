@@ -75,11 +75,27 @@ export default async function handler(req, res) {
   if (!token) return res.status(401).json({ error: "Sign in first." });
   let body;
   try { body = await readJson(req); } catch { return res.status(400).json({ error: "Invalid request." }); }
+  const asCaller = { apikey: anon, authorization: `Bearer ${token}`, "content-type": "application/json" };
+
+  // Test: a super admin sends a sample email to their own address only.
+  if (body && body.test === true) {
+    const me = await fetch(`${base}/auth/v1/user`, { headers: asCaller });
+    if (!me.ok) return res.status(401).json({ error: "Your session expired. Sign in again." });
+    const who = (await me.json()).email || "";
+    const adm = await fetch(`${base}/rest/v1/rpc/is_admin`, { method: "POST", headers: asCaller, body: "{}" });
+    if (!adm.ok || (await adm.json()) !== true) return res.status(403).json({ error: "Only super admins can send a test." });
+    const mail = build("submitted", { id: "edm-test", ticket: "EDM-TEST-0000-00", hotel_code: "SBME", start_at: "2027-01-15T10:00", owner_email: who, summary: { campaign: "Test notification", pic: "Test" } }, null, null);
+    mail.subject = "[Test] " + mail.subject;
+    const r = await fetch(mailUrl, { method: "POST", redirect: "follow", headers: { "content-type": "text/plain" }, body: JSON.stringify({ secret: mailSecret, to: [who], ...mail }) });
+    let out = {};
+    try { out = await r.json(); } catch {}
+    return res.status(out.ok ? 200 : 502).json(out.ok ? { ok: true, sentTo: who } : { error: out.error || `mail ${r.status}` });
+  }
+
   const id = body && body.id;
   if (!ID_RE.test(id || "")) return res.status(400).json({ error: "Unknown ticket." });
 
   // 1. Read the ticket and its review with the caller's own login (security rules apply).
-  const asCaller = { apikey: anon, authorization: `Bearer ${token}`, "content-type": "application/json" };
   const get = async (path, headers) => {
     const r = await fetch(`${base}/rest/v1/${path}`, { headers });
     if (!r.ok) throw Object.assign(new Error(`read ${r.status}`), { status: r.status === 401 ? 401 : 502 });
