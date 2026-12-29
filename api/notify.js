@@ -78,13 +78,17 @@ export default async function handler(req, res) {
   const asCaller = { apikey: anon, authorization: `Bearer ${token}`, "content-type": "application/json" };
 
   // Test: a super admin sends a sample email to their own address only.
-  if (body && body.test === true) {
+  if (body && (body.test === true || ["submitted", "resubmitted", "revision", "approved", "scheduled"].includes(body.test))) {
     const me = await fetch(`${base}/auth/v1/user`, { headers: asCaller });
     if (!me.ok) return res.status(401).json({ error: "Your session expired. Sign in again." });
     const who = (await me.json()).email || "";
     const adm = await fetch(`${base}/rest/v1/rpc/is_admin`, { method: "POST", headers: asCaller, body: "{}" });
     if (!adm.ok || (await adm.json()) !== true) return res.status(403).json({ error: "Only super admins can send a test." });
-    const mail = build("submitted", { id: "edm-test", ticket: "EDM-TEST-0000-00", hotel_code: "SBME", start_at: "2027-01-15T10:00", owner_email: who, summary: { campaign: "Test notification", pic: "Test" } }, null, null);
+    const kind = body.test === true ? "submitted" : body.test;
+    const ev = kind === "resubmitted" ? "submitted" : kind;
+    const notes = { revision: 'Please change the button "SAVE THE DATE!" to "Book Now", then resubmit.', approved: "", scheduled: "Scheduled in Whizzmailer for 10:00." };
+    const rv = ev === "submitted" ? null : { status: ev, at: new Date().toISOString(), data: { note: notes[ev], by: who } };
+    const mail = build(ev, { id: "edm-test", ticket: "EDM-SBME-2701-01", hotel_code: "SBME", start_at: "2027-01-15T10:00", owner_email: "marcom.merauke@swiss-belhotel.com", summary: { campaign: "New Year Staycation", pic: "Maria Gebze" } }, rv, kind === "resubmitted" ? "revision" : null);
     mail.subject = "[Test] " + mail.subject;
     const r = await fetch(mailUrl, { method: "POST", redirect: "follow", headers: { "content-type": "text/plain" }, body: JSON.stringify({ secret: mailSecret, to: [who], ...mail }) });
     let out = {};
