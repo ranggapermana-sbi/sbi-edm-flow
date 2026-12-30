@@ -27,7 +27,7 @@ function when(iso) {
   return m ? `${+m[3]} ${MON[+m[2] - 1]} ${m[1]}${m[4] ? ` ${m[4]}:${m[5]}` : ""} (Jakarta time)` : "";
 }
 
-function build(ev, t, rv, prevStatus) {
+export function build(ev, t, rv, prevStatus, extra = {}) {
   const s = t.summary || {};
   const hotel = HOTELS[t.hotel_code] || t.hotel_code;
   const camp = s.campaign || "Untitled campaign";
@@ -41,12 +41,15 @@ function build(ev, t, rv, prevStatus) {
       : { tag: "New ticket", color: "#2563eb", head: "A new EDM is waiting for review", line: `${hotel} has submitted an EDM for approval.` },
     revision: { tag: "Needs revision", color: "#dc2626", head: "Your EDM needs a revision", line: "The reviewer sent your EDM back. Change what the note asks, then click Revise and resubmit on the ticket." },
     approved: { tag: "Approved", color: "#16a34a", head: "Your EDM is approved", line: "Your EDM is approved. Group Guest Loyalty & CRM Marketing will schedule it in Whizzmailer." },
+    report_due: { tag: "Report due", color: "#d97706", head: "Time to fill in your EDM report", line: "The report for this EDM is now due (14 days after it started sending). Open the ticket, click Fill in the report and enter Sent, Read and Unique clicks from Whizzmailer. Read rate and click rate are worked out for you." },
+    report_reminder: { tag: "Report overdue", color: "#dc2626", head: "Your EDM report is still missing", line: `The report for this EDM was due on ${extra.due ? when(extra.due).replace(/ \(Jakarta time\)$/, "") : "its due date"}. Open the ticket, click Fill in the report and enter Sent, Read and Unique clicks from Whizzmailer.` },
     scheduled: { tag: "Scheduled", color: "#16a34a", head: "Your EDM is scheduled", line: `Your EDM is scheduled in Whizzmailer${t.start_at ? ` and starts sending on ${when(t.start_at)}` : ""}. Fill in the report 14 days after it starts sending.` },
   }[ev];
   const rows = [["Ticket", no], ["Hotel", `${hotel} (${t.hotel_code})`], ["Campaign", camp], ["Send date", when(t.start_at)], ["PIC", s.pic || ""]]
     .filter((r) => r[1]);
   if (ev === "submitted" && t.owner_email) rows.push(["Submitted by", t.owner_email]);
-  if (ev !== "submitted" && by) rows.push(["Reviewer", by]);
+  if (extra.due) rows.push(["Report due", when(extra.due).replace(/ \(Jakarta time\)$/, "")]);
+  if (["revision", "approved", "scheduled"].includes(ev) && by) rows.push(["Reviewer", by]);
   const subject = `[EDM ${C.tag}] ${t.hotel_code} · ${camp}${no ? ` (${no})` : ""}`;
   const html = `<!doctype html><html><body style="margin:0;background:#f5f3ee;font-family:Helvetica,Arial,sans-serif;color:#2b2b2b">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f3ee;padding:24px 0"><tr><td align="center">
@@ -78,7 +81,7 @@ export default async function handler(req, res) {
   const asCaller = { apikey: anon, authorization: `Bearer ${token}`, "content-type": "application/json" };
 
   // Test: a super admin sends a sample email to their own address only.
-  if (body && (body.test === true || ["submitted", "resubmitted", "revision", "approved", "scheduled"].includes(body.test))) {
+  if (body && (body.test === true || ["submitted", "resubmitted", "revision", "approved", "scheduled", "report_due", "report_reminder"].includes(body.test))) {
     const me = await fetch(`${base}/auth/v1/user`, { headers: asCaller });
     if (!me.ok) return res.status(401).json({ error: "Your session expired. Sign in again." });
     const who = (await me.json()).email || "";
@@ -87,8 +90,8 @@ export default async function handler(req, res) {
     const kind = body.test === true ? "submitted" : body.test;
     const ev = kind === "resubmitted" ? "submitted" : kind;
     const notes = { revision: 'Please change the button "SAVE THE DATE!" to "Book Now", then resubmit.', approved: "", scheduled: "Scheduled in Whizzmailer for 10:00." };
-    const rv = ev === "submitted" ? null : { status: ev, at: new Date().toISOString(), data: { note: notes[ev], by: who } };
-    const mail = build(ev, { id: "edm-test", ticket: "EDM-SBME-2701-01", hotel_code: "SBME", start_at: "2027-01-15T10:00", owner_email: "marcom.merauke@swiss-belhotel.com", summary: { campaign: "New Year Staycation", pic: "Maria Gebze" } }, rv, kind === "resubmitted" ? "revision" : null);
+    const rv = ev === "submitted" || ev.startsWith("report") ? null : { status: ev, at: new Date().toISOString(), data: { note: notes[ev], by: who } };
+    const mail = build(ev, { id: "edm-test", ticket: "EDM-SBME-2701-01", hotel_code: "SBME", start_at: "2027-01-15T10:00", owner_email: "marcom.merauke@swiss-belhotel.com", summary: { campaign: "New Year Staycation", pic: "Maria Gebze" } }, rv, kind === "resubmitted" ? "revision" : null, ev.startsWith("report") ? { due: "2027-01-29" } : {});
     mail.subject = "[Test] " + mail.subject;
     const r = await fetch(mailUrl, { method: "POST", redirect: "follow", headers: { "content-type": "text/plain" }, body: JSON.stringify({ secret: mailSecret, to: [who], ...mail }) });
     let out = {};
