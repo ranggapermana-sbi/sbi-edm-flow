@@ -939,6 +939,28 @@ F("rp-xlsx").addEventListener("click",()=>{const rows=reportRows();if(!rows.leng
   if(due.length)sheets.push({name:"Missing reports",freeze:1,cols:[20,11,36,32,13,18],rows:[hd(["Ticket","Hotel code","Hotel","Campaign","Send date","Report open since"])].concat(due.map(id=>{const s=subs.get(id);return[s.ticket||"",s.hotelCode,hn(s.hotelCode),s.campaign||"",{v:xlDay(s.start),s:4},{v:xlDay(reportOpens(id)),s:4}];}))});
   const a=el("a",{href:URL.createObjectURL(XL.book(sheets)),download:`SBI EDM report ${from||"start"} to ${to||"now"}${hc?" "+hc:""}.xlsx`});document.body.append(a);a.click();a.remove();});
 
+/* PIC list: who submits EDMs for each hotel (from tickets) and who has access (Access page) */
+F("a-xlsx").addEventListener("click",()=>{const hn=c=>(HOTEL[c]||{}).name||c;const hd=a=>a.map(v=>({v,s:1}));
+  const by=new Map();
+  [...subs.values()].filter(s=>s.ticket&&s.hotelCode).forEach(s=>{const name=(s.pic||"").trim();const k=s.hotelCode+"|"+(name.toLowerCase()||(s.ownerEmail||"").toLowerCase());
+    const t=s.submittedAt||s.updatedAt||"";const o=by.get(k);
+    if(!o)by.set(k,{c:s.hotelCode,pic:name,pos:s.picPosition||"",email:s.ownerEmail||"",n:1,last:s,t});
+    else{o.n++;if(t>o.t){Object.assign(o,{pic:name||o.pic,pos:s.picPosition||o.pos,email:s.ownerEmail||o.email,last:s,t});}}});
+  const pics=[...by.values()].sort((a,b)=>hn(a.c).localeCompare(hn(b.c))||b.t.localeCompare(a.t));
+  const acc=new Map();accessRows.forEach(r=>{if(!acc.has(r.hotel_code))acc.set(r.hotel_code,[]);acc.get(r.hotel_code).push(r.email);});
+  if(!pics.length&&!accessRows.length){toast("No PIC data yet.");return;}
+  const pl=pics.length+1;
+  const picSheet={name:"PIC by hotel",freeze:1,filter:`A1:J${pl}`,cols:[11,40,26,28,34,7,20,32,13,40],
+    rows:[hd(["Hotel code","Hotel","PIC name","PIC position","Submitted by","EDMs","Latest ticket","Latest campaign","Latest send date","Emails with access"])].concat(pics.map(p=>[
+      p.c,hn(p.c),p.pic,p.pos,p.email,{v:p.n,s:2},p.last.ticket||"",p.last.campaign||"",{v:xlDay(p.last.start),s:4},(acc.get(p.c)||[]).sort().join(", ")]))};
+  const ar=accessRows.slice().sort((a,b)=>hn(a.hotel_code).localeCompare(hn(b.hotel_code))||a.email.localeCompare(b.email));const al=ar.length+1;
+  const accSheet={name:"Access",freeze:1,filter:`A1:E${al}`,cols:[11,40,40,34,18],
+    rows:[hd(["Hotel code","Hotel","Email","Added by","Added"])].concat(ar.map(r=>[r.hotel_code,hn(r.hotel_code),r.email,r.added_by||"",{v:xlTime(r.added_at),s:6}]))};
+  const noPic=[...new Set(accessRows.map(r=>r.hotel_code))].filter(c=>!pics.some(p=>p.c===c)).sort((a,b)=>hn(a).localeCompare(hn(b)));
+  const sheets=[picSheet,accSheet];
+  if(noPic.length)sheets.push({name:"No EDM yet",freeze:1,cols:[11,40,50],rows:[hd(["Hotel code","Hotel","Emails with access"])].concat(noPic.map(c=>[c,hn(c),(acc.get(c)||[]).sort().join(", ")]))});
+  const a=el("a",{href:URL.createObjectURL(XL.book(sheets)),download:`SBI EDM PIC list ${nowIso().slice(0,10)}.xlsx`});document.body.append(a);a.click();a.remove();});
+
 /* ---------- access (reviewers): which email can submit for which hotel ---------- */
 async function loadMyHotels(){if(!db||!session){myHotels=[];return;}
   const{data,error}=await db.from("hotel_members").select("hotel_code").eq("email",myEmail.toLowerCase());
