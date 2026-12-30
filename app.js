@@ -275,6 +275,12 @@ function htmlChecks(doc,win,html,brandHex,probe,ctx){ctx=ctx||{};
   /* dividers: below the logo, below the main offer button and below the last offer = at least 3 */
   const divs=doc.querySelectorAll("mj-divider").length+doc.querySelectorAll("hr").length+all.filter(n=>!n.closest("mj-divider")&&/border-(top|bottom)\s*:[^;]*(#b4adad|solid)/i.test(n.getAttribute("style")||"")&&!n.textContent.trim()).length;
   out.push({label:"Dividers present (at least 3)",status:divs>=3?"pass":"warn",detail:divs>=3?`${divs} divider(s) found.`:`${divs} divider(s) found. Expected one below the logo, the main offer button and the last offer.`});
+  /* Footer copyright year = the year the EDM is sent (from the send date; this year if none yet) */
+  const wantY=(/(\d{4})$/.exec(ctx.utm||"")||[])[1]||String(new Date().getFullYear());
+  const bodyTxt=(doc.body?doc.body.textContent:"").replace(/\s+/g," ");
+  const cps=[...bodyTxt.matchAll(/(?:©|\(c\)|copyright)[^0-9]{0,25}((?:19|20)\d{2})/gi)].map(m=>m[1]);
+  if(!cps.length)out.push({label:`Footer copyright year ${wantY}`,status:"warn",detail:"No copyright line was found in the footer."});
+  else{const bad=cps.filter(y=>y!==wantY);out.push({label:`Footer copyright year ${wantY}`,status:bad.length?"fail":"pass",detail:bad.length?`The footer says © ${bad[0]}. Change it to © Copyright ${wantY} in the footer block.`:""});}
   out.push({label:"Unsubscribe link present",status:/unsubscribe/i.test(html)?"pass":"fail",detail:""});
 
   /* ---------- how the email looks once rendered (no AI needed) ---------- */
